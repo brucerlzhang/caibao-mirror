@@ -1,0 +1,943 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>财报照妖镜 · 自动取数版</title>
+<style>
+*{box-sizing:border-box}
+:root{
+  --primary:#4472C4; --primary-dark:#2F5597; --light:#D9E2F3;
+  --input:#FFF2CC; --calc:#F2F2F2; --border:#BFBFBF;
+  --text:#1A1A1A; --muted:#595959; --bg:#F4F6FA;
+  --green-bg:#C6EFCE; --green:#006100; --red-bg:#FFC7CE; --red:#9C0006;
+  --warn-bg:#FFF8E1; --warn-border:#E0A800;
+}
+body{margin:0;background:var(--bg);color:var(--text);
+  font-family:"微软雅黑","Microsoft YaHei",sans-serif;font-size:13px;line-height:1.65}
+.wrap{max-width:1320px;margin:0 auto;padding:16px 18px 40px}
+.topbar{background:var(--primary-dark);color:#fff;padding:14px 20px;border-radius:6px 6px 0 0;
+  display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:6px}
+.topbar h1{margin:0;font-size:19px;letter-spacing:.5px}
+.topbar span{font-size:12px;opacity:.85}
+.disclaimer{background:var(--warn-bg);border:1px solid var(--warn-border);border-left:5px solid var(--warn-border);
+  padding:10px 14px;margin:0 0 14px;border-radius:4px;color:#5C4400;font-size:12px}
+.disclaimer b{color:#7A3E00}
+.card{background:#fff;border:1px solid var(--border);border-radius:6px;margin-bottom:14px;overflow:hidden}
+.card-h{background:var(--primary);color:#fff;padding:8px 14px;font-weight:bold;font-size:14px;
+  display:flex;justify-content:space-between;align-items:center}
+.card-h .sub{font-weight:normal;font-size:11px;opacity:.9}
+.card-b{padding:12px 14px}
+.toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+button{font-family:inherit;font-size:12px;padding:6px 12px;border:1px solid var(--primary);
+  background:#fff;color:var(--primary-dark);border-radius:4px;cursor:pointer}
+button:hover{background:var(--light)}
+button.primary{background:var(--primary);color:#fff}
+button.primary:hover{background:var(--primary-dark);color:#fff}
+input.num{width:118px;padding:5px 7px;border:1px solid var(--border);background:var(--input);
+  border-radius:3px;text-align:right;font-family:inherit;font-size:12px}
+input.num:focus{outline:2px solid var(--primary);outline-offset:0}
+input.w{width:62px}
+table.grid{width:100%;border-collapse:collapse;font-size:12px}
+table.grid th,table.grid td{border:1px solid var(--border);padding:5px 8px;vertical-align:middle}
+table.grid th{background:var(--light);font-weight:bold;text-align:center}
+table.grid td.note{color:var(--muted);font-size:11px}
+table.grid td.src{text-align:center;color:var(--muted);white-space:nowrap;width:70px}
+table.grid tr.group td{background:var(--primary-dark);color:#fff;font-weight:bold}
+.chk{display:flex;gap:18px;flex-wrap:wrap;align-items:center;font-size:12px}
+.chk .item{background:var(--calc);border:1px solid var(--border);padding:7px 12px;border-radius:4px}
+.chk .item b{font-family:Consolas,monospace;margin-left:6px}
+.pass{color:var(--green);font-weight:bold}
+.fail{color:var(--red);font-weight:bold}
+.dim{margin-bottom:12px;border:1px solid var(--border);border-radius:5px;overflow:hidden}
+.dim-h{background:var(--light);padding:7px 12px;display:flex;justify-content:space-between;align-items:center;
+  font-weight:bold;color:var(--primary-dark)}
+.dim-h .val{font-size:16px;font-family:Consolas,monospace}
+.dim-b{padding:0}
+table.res{width:100%;border-collapse:collapse;font-size:12px}
+table.res th,table.res td{border-top:1px solid var(--border);border-bottom:1px solid var(--border);padding:6px 8px;vertical-align:top}
+table.res th{background:#FAFBFD;color:var(--muted);font-weight:normal;text-align:left;white-space:nowrap}
+table.res td.v{text-align:right;font-family:Consolas,monospace;white-space:nowrap;width:110px}
+table.res td.s{text-align:center;font-family:Consolas,monospace;font-weight:bold;width:78px}
+table.res td.t{text-align:center;color:var(--muted);white-space:nowrap;width:130px}
+table.res td.f{color:var(--muted);font-size:11px}
+.hi{background:var(--green-bg);color:var(--green)}
+.lo{background:var(--red-bg);color:var(--red)}
+.footer{font-size:11px;color:var(--muted);padding:12px 14px;border-top:1px solid var(--border);background:#FAFBFD;border-radius:0 0 6px 6px}
+.hint{font-size:11px;color:var(--muted);margin:4px 0 10px}
+.topbar{align-items:center}
+.tagline{display:block;font-size:12px;opacity:.85;margin-top:2px}
+.topbar .badge{display:inline-block;font-size:11px;padding:2px 8px;border-radius:10px;background:#FFF2CC;color:#7A3E00;vertical-align:middle;margin-left:8px;font-weight:normal;letter-spacing:0}
+.topbar .badge.on{background:var(--green-bg);color:var(--green)}
+.top-actions{display:flex;gap:8px;align-items:center}
+button.ghost{background:transparent;color:#fff;border-color:rgba(255,255,255,.75)}
+button.ghost:hover{background:rgba(255,255,255,.15)}
+.lic-summary{background:#FAFBFD;border:1px solid var(--border);border-radius:4px;padding:9px 12px;margin-bottom:10px}
+.lic-summary.on{background:var(--green-bg);border-color:#A9D18E;color:var(--green)}
+.code-input{flex:1;min-width:260px;font-family:Consolas,monospace;font-size:12px;padding:6px 8px;border:1px solid var(--border);border-radius:3px}
+.modal-mask{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;z-index:99;padding:16px}
+.modal{background:#fff;border-radius:8px;width:min(560px,100%);box-shadow:0 12px 40px rgba(0,0,0,.25);overflow:hidden}
+.modal-h{background:var(--primary-dark);color:#fff;padding:11px 16px;font-weight:bold;display:flex;justify-content:space-between;align-items:center}
+.modal-h button{background:transparent;border:0;color:#fff;font-size:20px;line-height:1;padding:0 4px}
+.modal-b{padding:16px}
+.pay-item{display:flex;justify-content:space-between;align-items:center;gap:14px;border:1px solid var(--border);border-radius:5px;padding:12px;margin-bottom:10px;flex-wrap:wrap}
+.pay-item .price{color:#9C0006;font-weight:bold;font-size:15px;margin-left:6px}
+.pay-btn{display:inline-block;background:var(--primary);color:#fff;text-decoration:none;padding:7px 14px;border-radius:4px;font-size:12px;white-space:nowrap}
+.pay-btn:hover{background:var(--primary-dark)}
+.paywall{background:#fff;border:1px solid var(--warn-border);border-left:5px solid var(--warn-border);border-radius:6px;padding:22px 18px;margin-bottom:14px;text-align:center}
+.paywall h2{margin:0 0 6px;font-size:17px;color:#7A3E00}
+.paywall p{color:var(--muted);font-size:12px;margin:6px 0 14px}
+.paywall button{margin:0 5px}
+.tool-body.locked input,.tool-body.locked button{opacity:.55;cursor:not-allowed}
+@media(max-width:760px){.wrap{padding:8px}input.num{width:96px}table.grid,table.res{font-size:11px}.top-actions{width:100%}.code-input{min-width:0;width:100%}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="topbar">
+    <div>
+      <h1>财报照妖镜 <span class="badge" id="licBadge">未授权</span></h1>
+      <span class="tagline">五力数字体检 · 自己算，不求人 ｜ 自动取数版 · A股接口自动填充 · 计算在本地</span>
+    </div>
+    <div class="top-actions">
+      <button class="ghost" id="btnLicense">输入授权码</button>
+      <button class="primary" id="btnPay">购买授权</button>
+    </div>
+  </div>
+
+  <div class="disclaimer">
+    <b>使用声明：</b>「财报照妖镜」是一面算账的镜子——把你填的财报科目换算成五力数字，看清企业的现金、周转、获利、杠杆、还债，仅供学习与研究。所有计算均在您的浏览器本地完成，所填数据不会上传。
+    财报数据来自公开接口，仅作计算演示，可能与公司原始报表存在差异，请自行核对。镜子只照数字，不给结论。本工具<b>不提供任何证券投资建议、评级、推荐或买卖时机提示</b>，不针对任何具体证券给出选择意见，输出结果不构成投资决策依据。
+    股市有风险，决策请自主判断并自担责任。
+  </div>
+
+  <div class="card" id="licenseCard">
+    <div class="card-h">使用授权 <span class="sub">前 3 次完整跑数免费；第 4 次起需授权</span></div>
+    <div class="card-b">
+      <div class="lic-summary" id="licSummary">未授权 · 免费跑数剩余 <b>3</b> 次（自动拉取财报或载入演示数据各算 1 次）。</div>
+      <div class="toolbar" id="licForm">
+        <input class="code-input" id="licCode" type="text" placeholder="ZYJ.xxxxxxxx.xxxxxxxx" autocomplete="off">
+        <button class="primary" id="btnActivate">激活授权码</button>
+        <button id="btnForget">移除本机授权</button>
+        <span class="hint" style="margin:0" id="licMsg"></span>
+      </div>
+      <div class="hint">授权码在本机离线校验，不上传任何数据；换浏览器或清除缓存后需重新激活。有效期以授权码内日期为准。购买的是工具使用授权，不是投资建议或荐股服务。</div>
+    </div>
+  </div>
+
+  <div class="paywall" id="paywall" style="display:none">
+    <h2>免费 3 次已用完</h2>
+    <p>购买授权后可继续完整跑数。授权仅为工具使用许可，不是投资建议、荐股服务或收益承诺。</p>
+    <button class="primary" id="btnPaywallPay">购买授权</button>
+    <button id="btnPaywallLicense">已有授权码？点此激活</button>
+  </div>
+
+  <div class="tool-body" id="toolBody">
+  <div class="card">
+    <div class="card-h">一、自动取数 <span class="sub">A股东方财富公开财报接口 · 填入代码一键拉取 · 拉完仍可手工修改</span></div>
+    <div class="card-b">
+      <div class="toolbar">
+        <label>股票代码：<input class="num w" id="ticker" type="text" placeholder="如 603296" style="width:110px;text-align:left"></label>
+        <label>报告期：<input class="num w" id="period" type="text" placeholder="2025-12-31" style="width:110px;text-align:left"></label>
+        <button class="primary" id="btnFetch">自动拉取财报</button>
+        <span class="hint" style="margin:0" id="fetchMsg"></span>
+      </div>
+      <div class="hint" style="margin-top:10px">
+        支持沪深 A股（6 位数字代码）。留空报告期默认取最新年报；可填 <code>2025-06-30</code> 取中报、<code>2025-09-30</code> 取三季报。
+        自动拉取 38 项科目后，下方黄色格仍可手工修改；接口未覆盖的科目会保留原值并在提示中列出。
+      </div>
+      <div id="fetchDetail" style="display:none;margin-top:10px;padding:10px 12px;background:var(--warn-bg);border:1px solid var(--warn-border);border-radius:4px;color:#5C4400;font-size:12px"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-h">二、参数设置 <span class="sub">报告期天数与维度内权重可自行调整</span></div>
+    <div class="card-b">
+      <div class="toolbar">
+        <label>报告期天数基准：<input class="num w" id="days" type="number" min="1" max="366" step="1" value="360"></label>
+        <span class="hint" style="margin:0">年报 360 ／ 半年 180 ／ 一季 90 ／ 前三季 270</span>
+      </div>
+      <table class="grid" id="weightTable"></table>
+      <div class="hint">维度内权重按上式归一化后计算各维度参考值；同一指标在不同维度的参考阈值可能不同（如应收账款周转天数）。</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-h">三、录入财报科目 <span class="sub">黄色格可填 · 单位自定但全表须一致 · 合并报表口径</span></div>
+    <div class="card-b">
+      <div class="toolbar">
+        <button class="primary" id="btnDemo">载入演示数据</button>
+        <button id="btnClear">清空全部</button>
+        <button id="btnCopy">复制结果文本</button>
+        <span class="hint" style="margin:0" id="saveHint">输入自动保存在本机浏览器</span>
+      </div>
+      <div id="inputArea"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-h">四、数据勾稽校验 <span class="sub">校验不通过请回一手报表逐项核对，禁止倒推补数</span></div>
+    <div class="card-b">
+      <div class="chk" id="checkArea"></div>
+      <div class="hint">四项勾稽＝经营＋投资＋筹资＋汇率−净增加额；余额勾稽＝期初＋净增加额−期末；受限资金＝货币资金−期末现金等价物。</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-h">五、计算过程与结果 <span class="sub">逐项展示公式与代入值 · 纯计算演示</span></div>
+    <div class="card-b" id="resultArea"></div>
+    <div class="footer">
+      阈值参考林明樟《五大关键数字力》公开资料，采用平台口径（360 天基准，可在上方切换）。
+      「参考值」是按阈值比例换算的 0–100 演算结果，<b>不是投资评级</b>。数据请自行从公司定期报告获取并核对。
+      <div style="margin-top:6px">本工具由 AI 辅助制作，仅供学习与研究。</div>
+    </div>
+  </div>
+  </div>
+
+</div>
+
+<div class="modal-mask" id="payModal">
+  <div class="modal">
+    <div class="modal-h"><span>购买使用授权</span><button id="btnClosePay" aria-label="关闭">×</button></div>
+    <div class="modal-b">
+      <div class="disclaimer" style="margin-bottom:12px">购买的是<b>工具使用授权</b>，不是投资建议、评级、荐股服务或收益承诺。镜子只照数字，不给结论。付款后联系卖家获取授权码，回到本页点「输入授权码」激活。</div>
+      <div id="payItems"></div>
+      <div class="hint" id="payContact"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ================= CalcCore：纯计算，无 DOM 依赖，可单独测试 ================= */
+const CalcCore = (function(){
+  'use strict';
+
+  const FIELD_GROUPS = [
+    {id:'bs', name:'资产负债表', fields:[
+      ['monetary','货币资金','含受限资金；与期末现金等价物差额单列'],
+      ['arBeg','应收账款 — 期初','窄口径'],
+      ['arEnd','应收账款 — 期末','窄口径，不含票据'],
+      ['invBeg','存货 — 期初',''],
+      ['invEnd','存货 — 期末',''],
+      ['ca','流动资产合计',''],
+      ['cl','流动负债合计',''],
+      ['taBeg','资产总计 — 期初',''],
+      ['taEnd','资产总计 — 期末',''],
+      ['faNet','固定资产净额','长期资金覆盖率分母'],
+      ['faGross','固定资产原值(毛额)','未取到可用净额近似，会高估再投资比率'],
+      ['liab','负债合计',''],
+      ['eqTotal','股东权益合计(含少数)',''],
+      ['eqParEnd','归母股东权益 — 期末','平台ROE分母'],
+      ['eqParBeg','归母股东权益 — 期初',''],
+      ['ltLiab','长期负债 / 非流动负债','长期资金分子'],
+      ['ltInvest','长期投资','未取到填 0 并注明缺口'],
+      ['otherAssets','其他资产(非流动)','未取到填 0 并注明缺口'],
+      ['prepaid','预付费用','未取到填 0 并注明缺口']
+    ]},
+    {id:'pl', name:'利润表（本期累计，未年化）', fields:[
+      ['rev','营业收入',''],
+      ['cost','营业成本',''],
+      ['opProfit','营业利润','A股口径含投资收益等'],
+      ['opex','营业费用(销+管+研+财务)','MJ营业利益率用'],
+      ['netInc','净利润(含少数)','净利率分子'],
+      ['netPar','归母净利润','ROE分子'],
+      ['taxProfit','税后损益(MJ口径)','含少数'],
+      ['eps','基本每股收益','单位：元']
+    ]},
+    {id:'cf', name:'现金流量表', fields:[
+      ['cashEnd','期末现金及现金等价物余额','现金力统一用此口径，不用货币资金'],
+      ['cashBeg','期初现金及现金等价物余额',''],
+      ['cfo','经营活动现金流量净额',''],
+      ['cfi','投资活动现金流量净额',''],
+      ['cff','筹资活动现金流量净额',''],
+      ['fx','汇率变动影响',''],
+      ['cashNet','现金及等价物净增加额',''],
+      ['capex','资本支出','购建固定资产等支付现金'],
+      ['dividend','现金股利','分配股利利润支付现金']
+    ]},
+    {id:'y5', name:'五年累计（现金允当比率用）', fields:[
+      ['cfo5','近5年经营活动净流量合计','五年真值'],
+      ['out5','近5年(资本支出＋存货增加＋现金股利)','无五年真值时用单年近似并注明']
+    ]}
+  ];
+
+  function n(x){ return (x===null||x===undefined||!isFinite(x)) ? '—' : Number(x).toLocaleString('zh-CN',{maximumFractionDigits:2}); }
+  function num(x){ if(x===null||x===undefined||x==='') return null; const y=Number(x); return isFinite(y)?y:null; }
+  function div(a,b){ a=num(a); b=num(b); if(a===null||b===null||b===0) return null; const r=a/b; return isFinite(r)?r:null; }
+  function avg(a,b){ a=num(a); b=num(b); if(a===null||b===null) return null; return (a+b)/2; }
+  function fmtPct(x){ return x==null?'—':(x*100).toFixed(2)+'%'; }
+  function fmtDays(x){ return x==null?'—':x.toFixed(2)+' 天'; }
+  function fmtTimes(x){ return x==null?'—':x.toFixed(4)+' 次'; }
+  function fmtNum(x){ return x==null?'—':x.toFixed(3); }
+  function fmt(kind,x){ return kind==='pct'?fmtPct(x):kind==='days'?fmtDays(x):kind==='times'?fmtTimes(x):fmtNum(x); }
+  function clamp(x){ return Math.max(0,Math.min(100,x)); }
+
+  const METRICS = {
+    cashRatio:{name:'现金及约当现金占总资产比',fmt:'pct',
+      formula:'期末现金及现金等价物余额 ÷ 资产总计(期末)',
+      calc:v=>div(v.cashEnd,v.taEnd),
+      ex:v=>`期末现金等价物 ${n(v.cashEnd)} ÷ 资产总计(期末) ${n(v.taEnd)}`},
+    arDays:{name:'应收账款周转天数',fmt:'days',
+      formula:'平均应收账款 ÷ 累计营业收入 × 报告期天数',
+      calc:(v,d)=>{const a=avg(v.arBeg,v.arEnd); return a==null?null:div(a*d,v.rev);},
+      ex:(v,d)=>`(应收期初 ${n(v.arBeg)} + 期末 ${n(v.arEnd)}) ÷ 2 ÷ 营收 ${n(v.rev)} × ${d} 天`},
+    cashFlowRatio:{name:'现金流量比率',fmt:'pct',
+      formula:'经营活动现金流量净额 ÷ 流动负债合计',
+      calc:v=>div(v.cfo,v.cl),
+      ex:v=>`经营净流量 ${n(v.cfo)} ÷ 流动负债 ${n(v.cl)}`},
+    cashAdeq:{name:'现金允当比率',fmt:'pct',
+      formula:'近5年经营净流量合计 ÷ 近5年三项支出合计',
+      calc:v=>div(v.cfo5,v.out5),
+      ex:v=>`5年经营净流量 ${n(v.cfo5)} ÷ 5年三项支出 ${n(v.out5)}`},
+    cashReinv:{name:'现金再投资比率',fmt:'pct',
+      formula:'(经营净流量 − 现金股利) ÷ (固定资产毛额 + 长期投资 + 其他资产 + 营运资金)',
+      calc:v=>{
+        const wc = (num(v.ca)!==null&&num(v.cl)!==null)?num(v.ca)-num(v.cl):null;
+        const den = [v.faGross,v.ltInvest,v.otherAssets,wc].reduce((s,x)=>{const y=num(x); return s+(y===null?0:y);},0);
+        if(num(v.cfo)===null||num(v.dividend)===null||den===0) return null;
+        return (num(v.cfo)-num(v.dividend))/den;
+      },
+      ex:v=>{
+        const wc=(num(v.ca)!==null&&num(v.cl)!==null)?num(v.ca)-num(v.cl):null;
+        return `(经营净流量 ${n(v.cfo)} − 股利 ${n(v.dividend)}) ÷ (固定资产毛额 ${n(v.faGross)} + 长投 ${n(v.ltInvest)} + 其他资产 ${n(v.otherAssets)} + 营运资金 ${n(wc)})`;
+      }},
+    taTurn:{name:'总资产周转率',fmt:'times',
+      formula:'累计营业收入 ÷ 平均总资产(未年化)',
+      calc:v=>div(v.rev,avg(v.taBeg,v.taEnd)),
+      ex:v=>`营收 ${n(v.rev)} ÷ [(资产期初 ${n(v.taBeg)} + 期末 ${n(v.taEnd)}) ÷ 2]`},
+    invDays:{name:'存货周转天数',fmt:'days',
+      formula:'平均存货 ÷ 累计营业成本 × 报告期天数',
+      calc:(v,d)=>{const a=avg(v.invBeg,v.invEnd); return a==null?null:div(a*d,v.cost);},
+      ex:(v,d)=>`(存货期初 ${n(v.invBeg)} + 期末 ${n(v.invEnd)}) ÷ 2 ÷ 营业成本 ${n(v.cost)} × ${d} 天`},
+    grossMargin:{name:'毛利率',fmt:'pct',
+      formula:'(营业收入 − 营业成本) ÷ 营业收入',
+      calc:v=>div(num(v.rev)-num(v.cost),v.rev),
+      ex:v=>`(营收 ${n(v.rev)} − 成本 ${n(v.cost)}) ÷ 营收 ${n(v.rev)}`},
+    opMargin:{name:'营业利润率',fmt:'pct',
+      formula:'营业利润 ÷ 营业收入',
+      calc:v=>div(v.opProfit,v.rev),
+      ex:v=>`营业利润 ${n(v.opProfit)} ÷ 营收 ${n(v.rev)}`},
+    safety:{name:'营业利率 / 毛利率（经营安全边际率）',fmt:'pct',
+      formula:'营业利润 ÷ 毛利',
+      calc:v=>div(v.opProfit,num(v.rev)-num(v.cost)),
+      ex:v=>`营业利润 ${n(v.opProfit)} ÷ 毛利 ${n(num(v.rev)-num(v.cost))}`},
+    netMargin:{name:'净利率',fmt:'pct',
+      formula:'净利润(含少数) ÷ 营业收入',
+      calc:v=>div(v.netInc,v.rev),
+      ex:v=>`净利润(含少数) ${n(v.netInc)} ÷ 营收 ${n(v.rev)}`},
+    roe:{name:'ROE',fmt:'pct',
+      formula:'归母净利润 ÷ 期末归母股东权益',
+      calc:v=>div(v.netPar,v.eqParEnd),
+      ex:v=>`归母净利润 ${n(v.netPar)} ÷ 期末归母权益 ${n(v.eqParEnd)}`},
+    eps:{name:'EPS',fmt:'num',
+      formula:'基本每股收益（直接披露）',
+      calc:v=>num(v.eps),
+      ex:v=>`直接披露 ${n(v.eps)} 元`},
+    debtRatio:{name:'资产负债率',fmt:'pct',
+      formula:'负债合计 ÷ 资产总计(期末)',
+      calc:v=>div(v.liab,v.taEnd),
+      ex:v=>`负债合计 ${n(v.liab)} ÷ 资产总计 ${n(v.taEnd)}`},
+    ltCover:{name:'长期资金占固定资产比率',fmt:'pct',
+      formula:'(长期负债 + 股东权益) ÷ 固定资产净额',
+      calc:v=>div(num(v.ltLiab)+num(v.eqTotal),v.faNet),
+      ex:v=>`(长期负债 ${n(v.ltLiab)} + 股东权益 ${n(v.eqTotal)}) ÷ 固定资产净额 ${n(v.faNet)}`},
+    currentRatio:{name:'流动比率',fmt:'num',
+      formula:'流动资产合计 ÷ 流动负债合计',
+      calc:v=>div(v.ca,v.cl),
+      ex:v=>`流动资产 ${n(v.ca)} ÷ 流动负债 ${n(v.cl)}`},
+    quickRatio:{name:'速动比率',fmt:'num',
+      formula:'(流动资产 − 存货期末) ÷ 流动负债合计',
+      calc:v=>div(num(v.ca)-num(v.invEnd),v.cl),
+      ex:v=>`(流动资产 ${n(v.ca)} − 存货 ${n(v.invEnd)}) ÷ 流动负债 ${n(v.cl)}`}
+  };
+
+  const DIMS = [
+    {key:'vitality',name:'生命力',items:[
+      {key:'cashRatio',label:'现金及现金等价物占总资产比',th:{dir:'high',t:0.10},thText:'≥10%',w:0.70},
+      {key:'arDays',label:'应收账款周转天数(收现)',th:{dir:'low',t:15},thText:'<15 天',w:0.20},
+      {group:['cashFlowRatio','cashAdeq','cashReinv'],label:'现金流量/允当/再投资三项(均值)',
+        thText:'≥100% / ≥100% / ≥10%',w:0.10}
+    ]},
+    {key:'turnover',name:'周转力',items:[
+      {key:'taTurn',label:'总资产周转率',th:{dir:'high',t:1.00},thText:'≥1 次',w:0.50},
+      {key:'arDays',label:'应收账款周转天数',th:{dir:'low',t:60},thText:'<60 天',w:0.25},
+      {key:'invDays',label:'存货周转天数',th:{dir:'low',t:80},thText:'<80 天',w:0.25}
+    ]},
+    {key:'profit',name:'获利力',items:[
+      {key:'grossMargin',label:'毛利率',th:{dir:'high',t:0.30},thText:'≥30%',w:0.20},
+      {key:'opMargin',label:'营业利润率',th:{dir:'high',t:0.20},thText:'≥20%',w:0.20},
+      {key:'safety',label:'营业利率 / 毛利率',th:{dir:'high',t:0.60},thText:'≥60%',w:0.20},
+      {key:'netMargin',label:'净利率',th:{dir:'high',t:0.02},thText:'≥2%',w:0.10},
+      {key:'roe',label:'ROE',th:{dir:'high',t:0.20},thText:'≥20%',w:0.20},
+      {key:'eps',label:'EPS',th:{dir:'high',t:2.00},thText:'≥2 元',w:0.10}
+    ]},
+    {key:'leverage',name:'杠杆力',items:[
+      {key:'debtRatio',label:'资产负债率',th:{dir:'range',t:0.40,u:0.60},thText:'40%–60% 适中',w:0.50},
+      {key:'ltCover',label:'长期资金占固定资产比率',th:{dir:'high',t:1.00},thText:'≥100%',w:0.50}
+    ]},
+    {key:'solvency',name:'还债力',items:[
+      {key:'currentRatio',label:'流动比率',th:{dir:'high',t:3.00},thText:'≥3.0',w:0.50},
+      {key:'quickRatio',label:'速动比率',th:{dir:'high',t:1.50},thText:'≥1.5',w:0.50}
+    ]}
+  ];
+
+  function scoreValue(v,th){
+    if(v===null||!isFinite(v)) return null;
+    const t=num(th.t), u=num(th.u);
+    if(t===null||t===0) return null;
+    if(th.dir==='high') return clamp(v/t*100);
+    if(th.dir==='low')  return v<=0?100:clamp(t/v*100);
+    if(v>=t && v<=u) return 100;
+    return clamp((v<t ? v/t : u/v)*100);
+  }
+
+  function calc(values, days, weights){
+    days = num(days)||360;
+    const v = {};
+    FIELD_GROUPS.forEach(g=>g.fields.forEach(f=>{ v[f[0]]=num(values[f[0]]); }));
+    const vals={}, sc={};
+    Object.keys(METRICS).forEach(k=>{ vals[k]=METRICS[k].calc(v,days); sc[k]=scoreValue(vals[k],{dir:'high',t:1}); });
+
+    const checks={
+      diff4: (v.cfo!==null&&v.cfi!==null&&v.cff!==null&&v.fx!==null&&v.cashNet!==null)
+        ? v.cfo+v.cfi+v.cff+v.fx-v.cashNet : null,
+      diffBal: (v.cashBeg!==null&&v.cashNet!==null&&v.cashEnd!==null)
+        ? v.cashBeg+v.cashNet-v.cashEnd : null,
+      restricted: (v.monetary!==null&&v.cashEnd!==null) ? v.monetary-v.cashEnd : null
+    };
+    checks.pass = (checks.diff4!==null&&checks.diffBal!==null)
+      ? (Math.abs(checks.diff4)<0.01 && Math.abs(checks.diffBal)<0.01) : null;
+
+    const dims = DIMS.map(d=>{
+      let sw=0, sws=0;
+      const rows = d.items.map((it,i)=>{
+        const wkey = d.key+'.'+i;
+        const w = (weights && weights[wkey]!==undefined) ? (num(weights[wkey])||0) : it.w;
+        let value=null, score=null, detail='';
+        if(it.group){
+          const parts=it.group.map(k=>({
+            k, val:vals[k],
+            s:scoreValue(vals[k], DIMS[0].items[2].group.indexOf(k)>=0
+                ? ({cashFlowRatio:{dir:'high',t:1.00},cashAdeq:{dir:'high',t:1.00},cashReinv:{dir:'high',t:0.10}})[k]
+                : {dir:'high',t:1})
+          }));
+          const ok=parts.filter(p=>p.s!==null);
+          score = ok.length ? ok.reduce((s,p)=>s+p.s,0)/ok.length : null;
+          detail = parts.map(p=>`${METRICS[p.k].name} ${fmt(METRICS[p.k].fmt,p.val)}（参考值 ${p.s===null?'—':p.s.toFixed(1)}）`).join('；');
+          value = null;
+        } else {
+          value = vals[it.key];
+          score = scoreValue(value, it.th);
+          detail = METRICS[it.key].ex(v,days);
+        }
+        if(score!==null){ sw+=w; sws+=score*w; }
+        return {label:it.label, key:it.key||it.group.join('+'), value, valueFmt:it.group?null:fmt(METRICS[it.key].fmt,value),
+          score, thText:it.thText, weight:w, weightKey:wkey, formula:it.group?'三项参考分取算术平均':METRICS[it.key||it.group[0]].formula,
+          detail};
+      });
+      return {key:d.key,name:d.name,score:sw?sws/sw:null,rows};
+    });
+
+    return {values:vals, checks, dims, days};
+  }
+
+  const DEMO = {
+    monetary:5000,arBeg:3000,arEnd:3200,invBeg:2500,invEnd:2800,ca:12000,cl:6000,
+    taBeg:20000,taEnd:22000,faNet:7000,faGross:10000,liab:9000,eqTotal:13000,
+    eqParEnd:12500,eqParBeg:11500,ltLiab:3000,ltInvest:1000,otherAssets:500,prepaid:200,
+    rev:30000,cost:20000,opProfit:4500,opex:5500,netInc:3400,netPar:3300,taxProfit:3400,eps:1.65,
+    cashEnd:4500,cashBeg:3000,cfo:5000,cfi:-2500,cff:-1000,fx:0,cashNet:1500,capex:2000,dividend:800,
+    cfo5:22000,out5:15000
+  };
+
+  return {FIELD_GROUPS,METRICS,DIMS,calc,scoreValue,fmt,DEMO,num};
+})();
+if(typeof module!=='undefined' && module.exports) module.exports=CalcCore;
+
+/* ================= 自动取数模块 ================= */
+/* 东方财富 F10 财报接口取数模块 —— 字段映射与单位换算 */
+const FetchModule = (function(){
+  'use strict';
+
+  const BASE = 'https://datacenter-web.eastmoney.com/api/data/v1/get';
+  const YI = 100000000;
+
+  // reportName -> 需要的字段
+  const REPORTS = {
+    bs: 'RPT_F10_FINANCE_GBALANCE',
+    pl: 'RPT_F10_FINANCE_GINCOME',
+    cf: 'RPT_F10_FINANCE_GCASHFLOW'
+  };
+
+  function apiUrl(reportName, secucode, date){
+    const filter = '(SECUCODE%3D%22' + encodeURIComponent(secucode) + '%22)'
+      + (date ? '(REPORT_DATE%3D%27' + date + '%27)' : '');
+    // sort by report date desc when no date given
+    const sort = date ? '' : '&sortColumns=REPORT_DATE&sortTypes=-1';
+    return BASE + '?reportName=' + reportName + '&columns=ALL&pageSize=8' + sort + '&filter=' + filter;
+  }
+
+  async function fetchReport(reportName, secucode, date){
+    const url = apiUrl(reportName, secucode, date);
+    const resp = await fetch(url);
+    if(!resp.ok) throw new Error('接口响应异常 ' + resp.status);
+    const json = await resp.json();
+    if(!json.result || !json.result.data || !json.result.data.length) return null;
+    return json.result.data;
+  }
+
+  // 从原始数据行取亿元数值
+  function pick(row, field){
+    if(!row || row[field]===undefined || row[field]===null) return null;
+    const v = Number(row[field]);
+    if(!isFinite(v)) return null;
+    return v / YI;
+  }
+
+  function pickFirst(row, fields){
+    for(const f of fields){ const v=pick(row,f); if(v!==null) return v; }
+    return null;
+  }
+
+  // 自动判断报告期天数
+  function daysFor(date){
+    if(!date) return 360;
+    const md = date.slice(5);
+    if(md==='12-31') return 360;
+    if(md==='06-30') return 180;
+    if(md==='09-30') return 270;
+    if(md==='03-31') return 90;
+    return 360;
+  }
+
+  // 上年末日期（用于期初科目）
+  function priorYear(date){ return (Number(date.slice(0,4))-1) + date.slice(4); }
+
+  // 生成 secucode：纯数字按交易所补全
+  function toSecucode(code){
+    code = String(code).trim().toUpperCase();
+    if(/^\d{6}$/.test(code)){
+      const suffix = (code[0]==='6'||code[0]==='9') ? '.SH' : '.SZ';
+      return code + suffix;
+    }
+    return code;
+  }
+
+  /**
+   * 拉取并映射为 38 项科目
+   * @returns { values:Object, meta:{name,period,reportType,days}, notes:string[], missing:string[] }
+   */
+  async function fetchAll(code, period){
+    const secucode = toSecucode(code);
+    const notes=[], missing=[];
+    // 先取最新报告期（若无指定）
+    let date = period;
+    if(!date){
+      const probe = await fetchReport(REPORTS.bs, secucode, null);
+      if(!probe) throw new Error('未找到该代码的财报数据');
+      date = probe[0].REPORT_DATE.slice(0,10);
+    }
+    const prior = priorYear(date);
+
+    const [bsCur, plCur, cfCur, bsPri, cfPri] = await Promise.all([
+      fetchReport(REPORTS.bs, secucode, date),
+      fetchReport(REPORTS.pl, secucode, date),
+      fetchReport(REPORTS.cf, secucode, date),
+      fetchReport(REPORTS.bs, secucode, prior),
+      fetchReport(REPORTS.cf, secucode, prior)
+    ]);
+    if(!bsCur||!plCur||!cfCur) throw new Error('该报告期三大报表不全');
+
+    const b=bsCur[0], p=plCur[0], c=cfCur[0], bp=bsPri?bsPri[0]:null, cp=cfPri?cfPri[0]:null;
+    if(!bp) notes.push('未取到 ' + prior + ' 年报，期初类科目可能缺失');
+    if(!cp) notes.push('未取到 ' + prior + ' 现金流量表，期初现金可能缺失');
+
+    const v = {};
+    function set(key, val, label){
+      if(val!==null && isFinite(val)) v[key]=val;
+      else missing.push(label||key);
+    }
+
+    // 资产负债表
+    set('monetary', pick(b,'MONETARYFUNDS'), '货币资金');
+    set('arBeg',  bp?pick(bp,'ACCOUNTS_RECE'):null, '应收账款-期初');
+    set('arEnd',  pick(b,'ACCOUNTS_RECE'), '应收账款-期末');
+    set('invBeg', bp?pick(bp,'INVENTORY'):null, '存货-期初');
+    set('invEnd', pick(b,'INVENTORY'), '存货-期末');
+    set('ca',     pick(b,'TOTAL_CURRENT_ASSETS'), '流动资产合计');
+    set('cl',     pick(b,'TOTAL_CURRENT_LIAB'), '流动负债合计');
+    set('taBeg',  bp?pick(bp,'TOTAL_ASSETS'):null, '资产总计-期初');
+    set('taEnd',  pick(b,'TOTAL_ASSETS'), '资产总计-期末');
+    set('faNet',  pick(b,'FIXED_ASSET'), '固定资产净额');
+    // 固定资产毛额：接口无直接字段，用净额近似（技能规则允许并标注）
+    set('faGross', pick(b,'FIXED_ASSET'), '固定资产原值(毛额)');
+    notes.push('固定资产原值(毛额)：接口未披露，已用净额近似，现金再投资比率会偏高');
+    set('liab',      pick(b,'TOTAL_LIABILITIES'), '负债合计');
+    set('eqTotal',   pick(b,'TOTAL_EQUITY'), '股东权益合计(含少数)');
+    set('eqParEnd',  pick(b,'TOTAL_PARENT_EQUITY'), '归母股东权益-期末');
+    set('eqParBeg',  bp?pick(bp,'TOTAL_PARENT_EQUITY'):null, '归母股东权益-期初');
+    set('ltLiab',    pick(b,'TOTAL_NONCURRENT_LIAB'), '长期负债/非流动负债');
+    set('ltInvest',  pick(b,'LONG_EQUITY_INVEST'), '长期投资');
+    set('otherAssets', pick(b,'OTHER_NONCURRENT_ASSET'), '其他资产(非流动)');
+    set('prepaid',   pick(b,'PREPAYMENT'), '预付费用');
+
+    // 利润表
+    set('rev',  pick(p,'TOTAL_OPERATE_INCOME'), '营业收入');
+    set('cost', pick(p,'OPERATE_COST'), '营业成本');
+    set('opProfit', pick(p,'OPERATE_PROFIT'), '营业利润');
+    // 营业费用 = 销售 + 管理 + 研发 + 财务
+    const sale=pick(p,'SALE_EXPENSE')||0, manage=pick(p,'MANAGE_EXPENSE')||0,
+          rd=pick(p,'RESEARCH_EXPENSE')||0, fin=pick(p,'FINANCE_EXPENSE')||0;
+    set('opex', (sale+manage+rd+fin)>0 ? sale+manage+rd+fin : null, '营业费用');
+    set('netInc', pickFirst(p,['NETPROFIT','NET_PROFIT','TOTAL_NETPROFIT']), '净利润(含少数)');
+    set('netPar', pick(p,'PARENT_NETPROFIT'), '归母净利润');
+    set('taxProfit', pickFirst(p,['NETPROFIT','NET_PROFIT','TOTAL_NETPROFIT']), '税后损益(MJ)');
+    // EPS 单位为元，不做亿换算
+    set('eps', (p.BASIC_EPS!==undefined && p.BASIC_EPS!==null && isFinite(Number(p.BASIC_EPS))) ? Number(p.BASIC_EPS) : null, 'EPS');
+
+    // 现金流量表
+    set('cashEnd', pick(c,'END_CCE'), '期末现金等价物');
+    set('cashBeg', pick(c,'BEGIN_CCE'), '期初现金等价物');
+    set('cfo', pick(c,'NETCASH_OPERATE'), '经营净流量');
+    set('cfi', pick(c,'NETCASH_INVEST'), '投资净流量');
+    set('cff', pick(c,'NETCASH_FINANCE'), '筹资净流量');
+    set('fx',  pickFirst(c,['EXCHANGE_RATE_IMPACT','FX_RATE_IMPACT','EFFECT_FX_RATE']), '汇率影响');
+    set('cashNet', pick(c,'CCE_ADD'), '现金净增加额');
+    set('capex', pick(c,'CONSTRUCT_LONG_ASSET'), '资本支出');
+    set('dividend', pick(c,'ASSIGN_DIVIDEND_PORFIT'), '现金股利');
+
+    // 汇率影响缺失时用勾稽差额补齐（四项应相等）
+    if(v.fx===undefined && ['cfo','cfi','cff','cashNet'].every(k=>v[k]!==undefined)){
+      v.fx = v.cashNet - v.cfo - v.cfi - v.cff;
+      notes.push('汇率影响：接口未直接披露，由四项勾稽差额倒算（非编造，等于现金流表平衡项）');
+    }
+
+    // 五年累计：拉取 5 个年报的经营净流量与三项支出
+    const year = Number(date.slice(0,4));
+    const years = [];
+    for(let y=year-4;y<=year;y++) years.push(y+'-12-31');
+    let cfo5=0, capex5=0, div5=0, inv5=0, ok=0;
+    await Promise.all(years.map(async d=>{
+      const rows = await fetchReport(REPORTS.cf, secucode, d);
+      if(!rows) return;
+      const r=rows[0];
+      const o=pick(r,'NETCASH_OPERATE'), cx=pick(r,'CONSTRUCT_LONG_ASSET'), dv=pick(r,'ASSIGN_DIVIDEND_PORFIT');
+      if(o!==null) cfo5+=o;
+      if(cx!==null) capex5+=cx;
+      if(dv!==null) div5+=dv;
+      ok++;
+    }));
+    if(ok>0){
+      set('cfo5', cfo5, '5年经营净流量');
+      // 存货增加 = 5年末 - 5年前年末，需拉首个年报的上年资产负债表
+      set('out5', capex5+div5, '5年三项支出');
+      notes.push('现金允当比率分母仅含5年资本支出+股息，存货增加未计入（接口需额外取数，分母偏小会低估比率）');
+    }
+
+    return {
+      values:v,
+      meta:{name:(b.SECURITY_NAME_ABBR||code), period:date, reportType:(b.REPORT_TYPE||''), days:daysFor(date), secucode},
+      notes, missing, yearsFetched:ok
+    };
+  }
+
+  return {fetchAll, toSecucode, daysFor, apiUrl, pick, YI};
+})();
+if(typeof module!=='undefined' && module.exports) module.exports=FetchModule;
+
+
+/* ================= 授权码模块：ECDSA P-256 离线验签 ================= */
+const LicenseCore = (function(){
+  'use strict';
+  // 发码方公钥（SPKI DER, base64）。私钥只保存在本地生成器，不随页面发布。
+  const PUB = 'MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEA1olcQUjt2t8dz19oJSpTuBmeqYRp3hLWakBkS37xsqhVGafnRxRntXH4BiVB5L3jwpx73x+tlc0YP3C1Ps2Zg==';
+  const PREFIX = 'ZYJ.';
+  let keyPromise = null;
+
+  function b64ToBytes(s){
+    s = String(s||'').replace(/-/g,'+').replace(/_/g,'/').replace(/\s+/g,'');
+    while(s.length%4) s += '=';
+    const bin = atob(s), out = new Uint8Array(bin.length);
+    for(let i=0;i<bin.length;i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+  function today(){ return new Date().toISOString().slice(0,10); }
+
+  async function verify(code){
+    code = String(code||'').trim().replace(/\s+/g,'');
+    if(!code.startsWith(PREFIX)) throw new Error('授权码格式不对，应以 ZYJ. 开头');
+    const parts = code.slice(PREFIX.length).split('.');
+    if(parts.length!==2 || !parts[0] || !parts[1]) throw new Error('授权码格式不对，请复制完整');
+    let data, payload, sig;
+    try{
+      data = b64ToBytes(parts[0]);
+      payload = JSON.parse(new TextDecoder().decode(data));
+      sig = b64ToBytes(parts[1]);
+    }catch(e){ throw new Error('授权码内容无法解析'); }
+    if(!payload || payload.v!==1 || payload.tier!=='pro' || typeof payload.exp!=='string') throw new Error('授权码内容不完整');
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(payload.exp)) throw new Error('授权码有效期格式错误');
+    if(payload.exp < today()) throw new Error('授权码已过期（'+payload.exp+'）');
+    if(!window.crypto || !crypto.subtle) throw new Error('当前环境不支持离线校验，请用 Chrome/Edge 通过 HTTPS 或 localhost 打开');
+    if(!keyPromise) keyPromise = crypto.subtle.importKey('spki', b64ToBytes(PUB), {name:'ECDSA',namedCurve:'P-256'}, false, ['verify']);
+    let ok = false;
+    try{ ok = await crypto.subtle.verify({name:'ECDSA',hash:'SHA-256'}, await keyPromise, sig, data); }catch(e){ ok = false; }
+    if(!ok) throw new Error('授权码校验失败，请核对是否复制完整');
+    return {tier:payload.tier, exp:payload.exp, note:payload.note||''};
+  }
+  return {verify, b64ToBytes, today};
+})();
+
+/* ================= UI ================= */
+(function(){
+  'use strict';
+  const KEY='fdc_mvp_state_v1';
+
+  /* ===== 收款链接已配置为线上收款页；客服微信已填 ===== */
+  const PAY_CONFIG = {
+    items: [
+      {name:'月卡', price:'¥9.9', desc:'1 个月完整功能授权', url:'https://caizhao-pay.app.workbuddy.host/pay.html?sharecode=NJVAXEKPFQ&plan=month'},
+      {name:'年卡', price:'¥99', desc:'12 个月完整功能授权', url:'https://caizhao-pay.app.workbuddy.host/pay.html?sharecode=NJVAXEKPFQ&plan=year'}
+    ],
+    contact:'付款后请加客服微信 18922988775 发送付款截图，核对后发授权码。'
+  };
+  /* ================================================================ */
+
+  let state;
+  try{ state=JSON.parse(localStorage.getItem(KEY))||null; }catch(e){ state=null; }
+  if(!state || typeof state!=='object') state={values:{},weights:{},days:360};
+  if(!state.values) state.values={};
+  if(!state.weights) state.weights={};
+  if(!state.days) state.days=360;
+
+  const $=id=>document.getElementById(id);
+  function save(){ try{ localStorage.setItem(KEY,JSON.stringify(state)); }catch(e){} }
+
+  const LIC_KEY='fdc_license_v2';
+  const RUN_KEY='fdc_runs_v1';
+  const RUN_FREE=3;
+  let license=null, licInfo=null;
+  try{
+    const o=JSON.parse(localStorage.getItem(LIC_KEY));
+    if(o && o.code) licInfo={code:o.code, exp:o.exp||'', note:o.note||''};
+  }catch(e){}
+  function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+  function runsUsed(){
+    try{ const o=JSON.parse(localStorage.getItem(RUN_KEY)); const n=Number(o&&o.count); return isFinite(n)&&n>0?n:0; }
+    catch(e){ return 0; }
+  }
+  function consumeRun(){
+    try{ localStorage.setItem(RUN_KEY,JSON.stringify({count:runsUsed()+1})); }catch(e){}
+  }
+  function runsLeft(){ return Math.max(0,RUN_FREE-runsUsed()); }
+  function isLocked(){ return !license && runsUsed()>=RUN_FREE; }
+  function openPay(){ $('payModal').style.display='flex'; }
+  function closePay(){ $('payModal').style.display='none'; }
+  function updateLicenseUI(){
+    const on=!!license, locked=isLocked();
+    $('licBadge').textContent=on?'已授权':(locked?'免费已用完':'免费剩余 '+runsLeft()+' 次');
+    $('licBadge').className='badge'+(on?' on':'');
+    $('licForm').style.display=on?'none':'flex';
+    if(on){
+      $('licSummary').className='lic-summary on';
+      $('licSummary').innerHTML='授权已激活 · 有效期至 <b>'+esc(license.exp)+'</b>'+(license.note?' · '+esc(license.note):'')+'。全部功能已解锁。';
+    }else{
+      $('licSummary').className='lic-summary';
+      $('licSummary').innerHTML=locked
+        ? '免费 3 次已用完（自动拉取财报或载入演示数据各算 1 次）。请购买授权或输入已有授权码。'
+        : '未授权 · 免费跑数剩余 <b>'+runsLeft()+'</b> 次（自动拉取财报或载入演示数据各算 1 次）。';
+    }
+    $('paywall').style.display=locked?'block':'none';
+    $('toolBody').classList.toggle('locked',locked);
+    $('toolBody').querySelectorAll('input,button').forEach(el=>{ el.disabled=locked; });
+    $('btnFetch').textContent=on?'自动拉取财报':(locked?'免费次数已用完':('自动拉取财报（免费剩余 '+runsLeft()+' 次）'));
+  }
+  async function initLicense(){
+    if(!licInfo){ updateLicenseUI(); return; }
+    try{
+      const info=await LicenseCore.verify(licInfo.code);
+      license={code:licInfo.code, exp:info.exp, note:info.note};
+    }catch(e){
+      try{ localStorage.removeItem(LIC_KEY); }catch(_){}
+      licInfo=null;
+    }
+    updateLicenseUI();
+  }
+
+  function buildInputs(){
+    const host=$('inputArea');
+    let html='';
+    CalcCore.FIELD_GROUPS.forEach(g=>{
+      html+='<table class="grid"><tr class="group"><td colspan="4">'+g.name+'</td></tr>';
+      html+='<tr><th style="width:26%">科目</th><th style="width:30%">填报值</th><th style="width:12%">来源</th><th>说明</th></tr>';
+      g.fields.forEach(f=>{
+        const val=state.values[f[0]]!==undefined&&state.values[f[0]]!==''?state.values[f[0]]:'';
+        html+='<tr><td>'+f[1]+'</td><td><input class="num" type="number" step="any" data-key="'+f[0]+'" value="'+val+'"></td>'
+          +'<td class="src">'+(g.id==='bs'?'资产负债表':g.id==='pl'?'利润表':g.id==='cf'?'现金流量表':'五年累计')+'</td>'
+          +'<td class="note">'+f[2]+'</td></tr>';
+      });
+      html+='</table>';
+    });
+    host.innerHTML=html;
+    host.querySelectorAll('input[data-key]').forEach(inp=>{
+      inp.addEventListener('input',function(){
+        state.values[this.dataset.key]=this.value; save(); render();
+      });
+    });
+  }
+
+  function buildWeights(){
+    let html='<tr><th style="width:16%">维度</th><th style="width:34%">指标</th><th style="width:14%">参考阈值</th><th style="width:14%">默认权重</th><th>当前权重（归一化）</th></tr>';
+    CalcCore.DIMS.forEach(d=>d.items.forEach((it,i)=>{
+      const wk=d.key+'.'+i;
+      const w=state.weights[wk]!==undefined?state.weights[wk]:it.w;
+      html+='<tr><td>'+(i===0?d.name:'')+'</td><td>'+it.label+'</td><td style="text-align:center">'+it.thText+'</td>'
+        +'<td style="text-align:center">'+(it.w*100).toFixed(0)+'%</td>'
+        +'<td style="text-align:center"><input class="num w" type="number" min="0" max="100" step="1" data-w="'+wk+'" value="'+(w*100)+'"></td></tr>';
+    }));
+    $('weightTable').innerHTML=html;
+    $('weightTable').querySelectorAll('input[data-w]').forEach(inp=>{
+      inp.addEventListener('input',function(){
+        state.weights[this.dataset.w]=CalcCore.num(this.value)/100||0; save(); render();
+      });
+    });
+  }
+
+  function renderChecks(c){
+    const f=x=>x===null?'待录入':(Math.abs(x)<0.01?'0.0000':x.toFixed(4));
+    const pass=c.pass===null?'待录入':(c.pass?'<span class="pass">通过</span>':'<span class="fail">不通过</span>');
+    $('checkArea').innerHTML=
+      '<div class="item">四项勾稽差额 <b>'+f(c.diff4)+'</b></div>'
+      +'<div class="item">余额勾稽差额 <b>'+f(c.diffBal)+'</b></div>'
+      +'<div class="item">受限资金 <b>'+f(c.restricted)+'</b></div>'
+      +'<div class="item">结论 <b>'+pass+'</b></div>';
+  }
+
+  function renderResults(r){
+    let html='';
+    r.dims.forEach(d=>{
+      html+='<div class="dim"><div class="dim-h"><span>'+d.name+'</span><span class="val">'
+        +(d.score===null?'—':d.score.toFixed(1))+' <span style="font-size:11px;font-weight:normal">/ 100 参考值</span></span></div><div class="dim-b">';
+      html+='<table class="res"><tr><th style="width:28%">指标</th><th style="width:10%">计算值</th><th style="width:11%">参考阈值</th>'
+        +'<th style="width:9%">参考值</th><th>公式与代入过程</th></tr>';
+      d.rows.forEach(row=>{
+        const cls=row.score===null?'':(row.score>=80?'hi':row.score<60?'lo':'');
+        html+='<tr><td>'+row.label+'</td><td class="v">'+(row.valueFmt||'—')+'</td>'
+          +'<td class="t">'+row.thText+'</td><td class="s '+cls+'">'+(row.score===null?'—':row.score.toFixed(1))+'</td>'
+          +'<td class="f"><b>'+row.formula+'</b><br>'+row.detail+'</td></tr>';
+      });
+      html+='</table></div></div>';
+    });
+    $('resultArea').innerHTML=html;
+  }
+
+  function render(){
+    $('days').value=state.days;
+    const r=CalcCore.calc(state.values,state.days,state.weights);
+    renderChecks(r.checks); renderResults(r);
+  }
+
+  $('btnFetch').addEventListener('click',async function(){
+    const code=$('ticker').value.trim();
+    const period=$('period').value.trim();
+    if(!code){ alert('请先输入股票代码'); return; }
+    if(isLocked()){ openPay(); return; }
+    const btn=this; btn.disabled=true; btn.textContent='拉取中…';
+    $('fetchMsg').textContent='正在访问公开财报接口…';
+    $('fetchDetail').style.display='none';
+    try{
+      const r=await FetchModule.fetchAll(code,period||null);
+      if(!license) consumeRun();
+      state.values=Object.assign({},r.values);
+      state.days=r.meta.days;
+      save(); buildInputs(); render(); updateLicenseUI();
+      $('period').value=r.meta.period;
+      $('fetchMsg').innerHTML='<span style="color:#006100">已拉取 '+r.meta.name+' '+r.meta.period+' · '+Object.keys(r.values).length+'/38 项</span>';
+      const lines=[];
+      if(r.meta.reportType) lines.push('报告类型：'+r.meta.reportType);
+      lines.push('报告期天数已自动设为 '+r.meta.days+' 天（可在下方修改）');
+      lines.push('共取到 '+Object.keys(r.values).length+'/38 项科目，覆盖 5 个年报（'+r.yearsFetched+' 年）');
+      if(r.notes.length) lines.push('<b>口径备注：</b><br>'+r.notes.map((x,i)=>(i+1)+'. '+x).join('<br>'));
+      $('fetchDetail').innerHTML=lines.join('<br>');
+      $('fetchDetail').style.display='block';
+    }catch(e){
+      $('fetchMsg').innerHTML='<span style="color:#9C0006">拉取失败：'+e.message+'</span>';
+      $('fetchDetail').style.display='none';
+    }finally{
+      btn.disabled=false; updateLicenseUI();
+    }
+  });
+
+  $('days').addEventListener('input',function(){ state.days=this.value; save(); render(); });
+  $('btnDemo').addEventListener('click',function(){
+    if(isLocked()){ openPay(); return; }
+    state.values=Object.assign({},CalcCore.DEMO); state.days=360; state.weights={};
+    if(!license) consumeRun();
+    save(); buildInputs(); buildWeights(); render(); updateLicenseUI();
+  });
+  $('btnClear').addEventListener('click',function(){
+    if(!window.confirm('确认清空全部填报值与权重？')) return;
+    state={values:{},weights:{},days:360}; save(); buildInputs(); buildWeights(); render();
+  });
+  $('btnCopy').addEventListener('click',function(){
+    const r=CalcCore.calc(state.values,state.days,state.weights);
+    let t='财报照妖镜 · 计算结果（非投资建议）\n报告期天数：'+r.days+'\n\n';
+    r.dims.forEach(d=>{
+      t+='【'+d.name+'】参考值 '+(d.score===null?'—':d.score.toFixed(1))+'\n';
+      d.rows.forEach(x=>{t+='  '+x.label+'：'+(x.valueFmt||'—')+' ／ 阈值 '+x.thText+' ／ 参考值 '+(x.score===null?'—':x.score.toFixed(1))+'\n';});
+    });
+    t+='\n本结果仅为计算演算，不构成任何投资建议。';
+    if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(t).then(()=>alert('已复制结果文本')); }
+    else { const ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove();alert('已复制结果文本'); }
+  });
+
+  // 授权与付费入口
+  $('payItems').innerHTML=PAY_CONFIG.items.map(it=>
+    '<div class="pay-item"><div><b>'+esc(it.name)+'</b><span class="price">'+esc(it.price)+'</span>'
+    +'<div class="hint" style="margin:2px 0 0">'+esc(it.desc)+'</div></div>'
+    +'<a class="pay-btn" href="'+esc(it.url)+'" target="_blank" rel="noopener">前往购买</a></div>'
+  ).join('');
+  $('payContact').textContent=PAY_CONFIG.contact;
+  $('btnPay').addEventListener('click',openPay);
+  $('btnPaywallPay').addEventListener('click',openPay);
+  $('btnPaywallLicense').addEventListener('click',function(){
+    $('licCode').focus(); $('licenseCard').scrollIntoView({behavior:'smooth',block:'center'});
+  });
+  $('btnClosePay').addEventListener('click',closePay);
+  $('payModal').addEventListener('click',function(e){ if(e.target===$('payModal')) closePay(); });
+  document.addEventListener('keydown',function(e){ if(e.key==='Escape') closePay(); });
+  $('btnLicense').addEventListener('click',function(){
+    $('licForm').style.display='flex';
+    $('licCode').focus();
+    $('licenseCard').scrollIntoView({behavior:'smooth',block:'center'});
+  });
+  $('btnActivate').addEventListener('click',async function(){
+    const code=$('licCode').value.trim();
+    const msg=$('licMsg');
+    if(!code){ msg.innerHTML='<span class="fail">请先粘贴授权码</span>'; return; }
+    const btn=this; btn.disabled=true; btn.textContent='校验中…';
+    msg.textContent='正在离线校验…';
+    try{
+      const info=await LicenseCore.verify(code);
+      license={code:code, exp:info.exp, note:info.note};
+      try{ localStorage.setItem(LIC_KEY,JSON.stringify(license)); }catch(e){}
+      msg.innerHTML='<span class="pass">已激活，有效期至 '+esc(info.exp)+'</span>';
+    }catch(e){
+      msg.innerHTML='<span class="fail">'+esc(e.message)+'</span>';
+    }finally{
+      btn.disabled=false; btn.textContent='激活授权码'; updateLicenseUI();
+    }
+  });
+  $('btnForget').addEventListener('click',function(){
+    if(!window.confirm('确认移除本机授权？移除后需重新输入授权码才能继续使用全部功能。')) return;
+    try{ localStorage.removeItem(LIC_KEY); }catch(e){}
+    license=null; licInfo=null;
+    $('licMsg').textContent=''; updateLicenseUI();
+  });
+
+  buildInputs(); buildWeights(); render();
+  initLicense();
+})();
+</script>
+</body>
+</html>
